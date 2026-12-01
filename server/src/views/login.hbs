@@ -11,7 +11,7 @@
       {{#if expired}}<div class="flash flash-warning">Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.</div>{{/if}}
       {{#if error}}<div class="flash flash-error" role="alert">{{error}}</div>{{/if}}
       <form method="post" action="/web/login" class="form-stack">
-        <label for="username">Tên đăng nhập<input id="username" name="username" autocomplete="username" placeholder="Nhập tên đăng nhập" required autofocus></label>
+        <label for="username">Tên đăng nhập<input id="username" name="username" autocomplete="username" value="{{username}}" placeholder="Nhập tên đăng nhập" required autofocus><small>Học viên dùng mã học viên và mật khẩu tạm do trung tâm cấp.</small></label>
         <label for="password">Mật khẩu<input id="password" name="password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" required></label>
         <button class="button button-primary button-wide" type="submit">Đăng nhập <span>→</span></button>
       </form>
@@ -19,7 +19,7 @@
     </section>
     <aside class="login-aside">
       <div class="aside-orbit orbit-one"></div><div class="aside-orbit orbit-two"></div>
-      <div class="aside-content"><span class="eyebrow">NỀN TẢNG VẬN HÀNH ĐÀO TẠO</span><h2>Mỗi hành trình học tập, một bước tiến rõ ràng.</h2><p>Quản lý tập trung từ đăng ký khóa học đến sát hạch và cấp chứng chỉ.</p>
+      <div class="aside-content"><span class="eyebrow">NỀN TẢNG VẬN HÀNH ĐÀO TẠO</span><h2>Mỗi hành trình học tập, một bước tiến rõ ràng.</h2><p>Quản lý tập trung quy trình đào tạo và sát hạch.</p>
         <div class="aside-stats"><div><strong>05</strong><span>vai trò chuyên biệt</span></div><div><strong>01</strong><span>quy trình xuyên suốt</span></div><div><strong>100%</strong><span>dữ liệu tập trung</span></div></div>
       </div>
       <div class="aside-foot">HỆ THỐNG QUẢN LÝ NỘI BỘ <span>●</span> PHIÊN BẢN 1.0</div>

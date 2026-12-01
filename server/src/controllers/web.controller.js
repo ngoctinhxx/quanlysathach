@@ -1,9 +1,11 @@
 import jwt from 'jsonwebtoken';
+import ExcelJS from 'exceljs';
+import { Readable } from 'node:stream';
 import { env } from '../config/env.js';
 import { ROLES, models } from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
 import { login as loginService, changePassword as changePasswordService } from '../services/auth.service.js';
-import { getResourceRoles, createResource, createStudentAccount, listResource, getResourceById, updateResource, updateUserStatus, updateUserRole } from '../services/resource.service.js';
+import { getResourceRoles, createResource, createStudentAccount, createStudentIntake, listResource, getResourceById, updateResource, updateUserStatus, updateUserRole } from '../services/resource.service.js';
 import { createCenterEnrollment, approveEnrollment, rejectEnrollment, assignClass } from '../services/enrollment.service.js';
 import { createClassSession, markAttendance, saveGrade } from '../services/teaching.service.js';
 import { registerCandidate, saveExamResult, confirmExamResult, issueCertificate } from '../services/exam.service.js';
@@ -17,14 +19,13 @@ const roleMenu = [
   { label: 'Lớp học', href: '/web/classes', icon: '▦', roles: ['ADMIN', 'TRAINING_STAFF', 'TEACHER', 'STUDENT'] },
   { label: 'Ghi danh / xếp lớp', href: '/web/enrollments', icon: '☷', roles: ['ADMIN', 'TRAINING_STAFF'] },
   { label: 'Sát hạch', href: '/web/exams', icon: '✓', roles: ['ADMIN', 'EXAMINER', 'STUDENT'] },
-  { label: 'Chứng chỉ', href: '/web/certificates', icon: '◇', roles: ['ADMIN', 'TRAINING_STAFF', 'EXAMINER', 'STUDENT'] },
   { label: 'Báo cáo thống kê', href: '/web/reports', icon: '▥', roles: ['ADMIN', 'TRAINING_STAFF'] },
   { label: 'Kết quả học tập', href: '/web/my/training', icon: '◷', roles: ['STUDENT'] },
   { label: 'Sát hạch của tôi', href: '/web/my/exams', icon: '✓', roles: ['STUDENT'] },
-  { label: 'Chứng chỉ của tôi', href: '/web/my/certificates', icon: '◇', roles: ['STUDENT'] },
   { label: 'Tài khoản', href: '/web/users', icon: '⚙', roles: ['ADMIN'] },
 ];
 const noticeMessages = {
+  'change-password-required': 'Hãy đổi mật khẩu tạm trước khi tiếp tục sử dụng tài khoản.',
   created: 'Thông tin đã được tạo thành công.', updated: 'Thông tin đã được cập nhật.', status: 'Trạng thái tài khoản đã được cập nhật.', 'status-updated': 'Trạng thái tài khoản đã được cập nhật.', 'role-updated': 'Vai trò tài khoản đã được cập nhật.',
   enrolled: 'Hồ sơ học viên đã được ghi nhận.', approved: 'Hồ sơ ghi danh đã được duyệt.', 'account-created': 'Tài khoản học viên đã được tạo.',
   rejected: 'Đăng ký đã được từ chối.', assigned: 'Học viên đã được xếp vào lớp.',
@@ -35,7 +36,7 @@ const noticeMessages = {
 };
 const resourceColumns = {
   users: [['username', 'Tên đăng nhập'], ['fullName', 'Họ và tên'], ['role', 'Vai trò'], ['status', 'Trạng thái']],
-  students: [['studentCode', 'Mã học viên'], ['fullName', 'Họ và tên'], ['phone', 'Điện thoại'], ['email', 'Email'], ['status', 'Trạng thái']],
+  students: [['studentCode', 'Mã học viên'], ['fullName', 'Họ và tên'], ['nationalId', 'Số định danh'], ['phone', 'Điện thoại'], ['email', 'Email'], ['userId.username', 'Tài khoản đăng nhập'], ['status', 'Trạng thái']],
   courses: [['courseCode', 'Mã khóa'], ['name', 'Tên khóa học'], ['duration', 'Thời lượng'], ['status', 'Trạng thái']],
   classes: [['classCode', 'Mã lớp'], ['courseId.name', 'Khóa học'], ['teacherUserId.fullName', 'Giảng viên'], ['startDate', 'Khai giảng'], ['capacity', 'Sức chứa'], ['status', 'Trạng thái']],
   enrollments: [['studentId.fullName', 'Học viên'], ['courseId.name', 'Khóa học'], ['classId.classCode', 'Lớp'], ['registeredAt', 'Ngày đăng ký'], ['status', 'Trạng thái']],
@@ -66,6 +67,9 @@ export function requireWebSession(req, res, next) {
   try {
     if (!req.cookies?.session) return res.redirect('/');
     req.user = jwt.verify(req.cookies.session, env.jwtSecret);
+    if (req.user.mustChangePassword && !['/web/profile', '/web/profile/password', '/web/logout'].includes(req.originalUrl.split('?')[0])) {
+      return res.redirect('/web/profile?notice=change-password-required');
+    }
     return next();
   } catch {
     res.clearCookie('session');
@@ -96,7 +100,7 @@ export async function login(req, res) {
     res.cookie('session', result.token, { httpOnly: true, sameSite: 'lax', secure: env.nodeEnv === 'production', maxAge: 8 * 60 * 60 * 1000 });
     return res.redirect('/web/dashboard');
   } catch (error) {
-    return res.status(error.statusCode || 401).render('login', { layout: false, expired: false, error: error.message || 'Không thể đăng nhập.' });
+    return res.status(error.statusCode || 401).render('login', { layout: false, expired: false, username: String(req.body.username || '').slice(0, 80), error: error.message || 'Không thể đăng nhập.' });
   }
 }
 
@@ -121,13 +125,24 @@ export async function reportsPage(req, res) {
 
 export async function resourceList(req, res) {
   const resource = req.params.resource;
+  if (resource === 'certificates') throw new AppError(404, 'Không tìm thấy trang');
   const roles = getResourceRoles(resource, 'read');
   if (!roles.length) throw new AppError(404, 'Không tìm thấy trang');
   if (!roles.includes(req.user.role)) throw new AppError(403, 'Bạn không có quyền xem trang này');
   const data = await resourcePage(resource, req.user, req.query);
+  const canFilterByCourse = ['ADMIN', 'TRAINING_STAFF'].includes(req.user.role) && ['students', 'classes', 'enrollments'].includes(resource);
+  const [filterCourses, filterClasses] = await Promise.all([
+    canFilterByCourse ? models.Course.find().select('courseCode name').sort({ name: 1 }).lean() : [],
+    resource === 'enrollments' && ['ADMIN', 'TRAINING_STAFF'].includes(req.user.role)
+      ? models.Class.find().select('classCode courseId').sort({ startDate: -1 }).lean() : [],
+  ]);
   const statusLabels = { ACTIVE: 'Đang hoạt động', LOCKED: 'Đã khóa', INACTIVE: 'Ngừng hoạt động', DRAFT: 'Bản nháp', OPEN: 'Đang mở', CLOSED: 'Đã đóng', ARCHIVED: 'Lưu trữ', PLANNED: 'Đã lên kế hoạch', IN_PROGRESS: 'Đang diễn ra', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã hủy', PENDING: 'Chờ duyệt', APPROVED: 'Đã duyệt', REJECTED: 'Từ chối', ENROLLED: 'Đang học', REVOKED: 'Đã thu hồi', REPLACED: 'Đã thay thế', REVIEW: 'Chờ xác nhận', CONFIRMED: 'Đã xác nhận' };
   const statusValues = { users: ['ACTIVE', 'LOCKED'], students: ['ACTIVE', 'INACTIVE'], courses: ['DRAFT', 'OPEN', 'CLOSED', 'ARCHIVED'], classes: ['PLANNED', 'OPEN', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'], enrollments: ['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED', 'ENROLLED', 'COMPLETED'], exams: ['DRAFT', 'OPEN', 'IN_PROGRESS', 'REVIEW', 'CONFIRMED', 'CANCELLED'], certificates: ['ACTIVE', 'REVOKED', 'REPLACED'] };
   const columns = resourceColumns[resource] || [];
+  const filterQuery = new URLSearchParams();
+  for (const key of ['search', 'status', 'courseId', 'classId', 'fromDate', 'toDate']) {
+    if (req.query[key]) filterQuery.set(key, String(req.query[key]));
+  }
   const tableRows = data.data.map((row) => {
     const cells = columns.map(([key]) => {
       const value = key.split('.').reduce((current, part) => current?.[part], row);
@@ -145,8 +160,8 @@ export async function resourceList(req, res) {
       courseId: '',
       canReview: resource === 'enrollments' && ['ADMIN', 'TRAINING_STAFF'].includes(req.user.role) && row.status === 'PENDING',
       canAssign: resource === 'enrollments' && ['ADMIN', 'TRAINING_STAFF'].includes(req.user.role) && row.status === 'APPROVED',
-      canCreateAccount: resource === 'enrollments' && ['ADMIN', 'TRAINING_STAFF'].includes(req.user.role) && row.status === 'ENROLLED' && !row.studentId?.userId,
-      studentId: row.studentId?._id,
+      canCreateAccount: resource === 'students' && ['ADMIN', 'TRAINING_STAFF'].includes(req.user.role) && !row.userId,
+      studentId: row.studentId?._id || row._id,
       canCancel: false,
       canToggle: resource === 'users' && req.user.role === 'ADMIN',
       canArchive: (['students', 'courses', 'classes', 'exams'].includes(resource) || (resource === 'certificates' && row.status === 'ACTIVE')) && getResourceRoles(resource, 'write').includes(req.user.role),
@@ -171,10 +186,21 @@ export async function resourceList(req, res) {
     columns: columns.map(([, label]) => ({ label })),
     meta: data.meta,
     search: req.query.search || '',
+    searchPlaceholder: ({ students: 'Tên, mã, số định danh hoặc điện thoại...', enrollments: 'Tên/mã học viên hoặc khóa học...', courses: 'Mã hoặc tên khóa học...', classes: 'Mã lớp...', exams: 'Mã hoặc tên kỳ sát hạch...', users: 'Tên hoặc tài khoản...' })[resource] || 'Tìm kiếm...',
     status: req.query.status || '',
+    courseId: req.query.courseId || '',
+    classId: req.query.classId || '',
+    fromDate: req.query.fromDate || '',
+    toDate: req.query.toDate || '',
+    filterQuery: filterQuery.toString(),
+    courseFilterChoices: filterCourses.map((item) => ({ ...item, selected: String(item._id) === String(req.query.courseId || '') })),
+    classFilterChoices: filterClasses.map((item) => ({ ...item, selected: String(item._id) === String(req.query.classId || '') })),
+    supportsDateFilter: ['students', 'enrollments', 'classes', 'exams'].includes(resource),
+    showFilterControls: canFilterByCourse || ['ADMIN', 'TRAINING_STAFF', 'EXAMINER'].includes(req.user.role) && resource === 'exams',
     statusChoices: (statusValues[resource] || []).map((value) => ({ value, label: statusLabels[value], selected: req.query.status === value })),
     openClasses: data.openClasses || [],
     createHref: getResourceRoles(resource, 'write').includes(req.user.role) ? `/web/${resource}/new` : '',
+    importHref: resource === 'students' && ['ADMIN', 'TRAINING_STAFF'].includes(req.user.role) ? '/web/students/import' : '',
     createLabel: ({ users: 'Thêm tài khoản', students: 'Thêm hồ sơ học viên', courses: 'Tạo khóa đào tạo', classes: 'Mở lớp học', enrollments: 'Ghi danh học viên', exams: 'Tạo kỳ sát hạch' })[resource] || '',
     listDescription: ({ users: 'Quản lý tài khoản và phân quyền', students: 'Hồ sơ học viên và tài khoản đăng nhập', courses: 'Danh mục chương trình đào tạo', classes: 'Lớp học và phân công giáo viên hướng dẫn', enrollments: 'Ghi nhận học viên, duyệt hồ sơ và xếp lớp', exams: 'Lịch sát hạch và danh sách thí sinh', certificates: 'Tra cứu chứng chỉ đã cấp' })[resource] || '',
     emptyTitle: 'Chưa có dữ liệu', emptyDescription: 'Thêm thông tin mới hoặc điều chỉnh bộ lọc để xem kết quả.',
@@ -191,7 +217,7 @@ export async function newResourceForm(req, res) {
   if (!getResourceRoles(resource, 'write').includes(req.user.role)) throw new AppError(403, 'Bạn không có quyền tạo dữ liệu này');
   const fields = {
     users: [field('username', 'Tên đăng nhập', 'text', { required: true }), field('fullName', 'Họ và tên', 'text', { required: true }), field('email', 'Email', 'email'), field('password', 'Mật khẩu tạm', 'password', { required: true, minLength: 8 }), field('role', 'Vai trò', 'select', { required: true, choices: ROLES.map((value) => ({ value, label: ({ ADMIN: 'Quản trị viên', TRAINING_STAFF: 'Cán bộ đào tạo', TEACHER: 'Giáo viên hướng dẫn', EXAMINER: 'Cán bộ sát hạch', STUDENT: 'Học viên' })[value] })) })],
-    students: [field('studentCode', 'Mã học viên', 'text', { required: true }), field('fullName', 'Họ và tên', 'text', { required: true }), field('birthDate', 'Ngày sinh', 'date'), field('gender', 'Giới tính', 'select', { choices: ['Nam', 'Nữ', 'Khác'].map((value) => ({ value, label: value })) }), field('phone', 'Số điện thoại', 'tel'), field('email', 'Email', 'email'), field('address', 'Địa chỉ', 'text')],
+    students: [field('studentCode', 'Mã học viên (để trống để tự tạo)'), field('fullName', 'Họ và tên', 'text', { required: true }), field('nationalId', 'Số định danh cá nhân / CCCD / hộ chiếu', 'text', { required: true }), field('birthDate', 'Ngày sinh', 'date', { required: true }), field('gender', 'Giới tính', 'select', { required: true, choices: ['Nam', 'Nữ', 'Khác'].map((value) => ({ value, label: value })) }), field('nationality', 'Quốc tịch', 'text', { required: true, value: 'Việt Nam' }), field('address', 'Nơi thường trú', 'text', { required: true, wide: true }), field('phone', 'Số điện thoại liên hệ', 'tel'), field('email', 'Email', 'email'), field('courseId', 'Khóa đào tạo đăng ký', 'select', { required: true, choices: (await models.Course.find({ status: 'OPEN' }).sort({ name: 1 }).lean()).map((item) => ({ value: item._id, label: `${item.courseCode} · ${item.name}` })) })],
     courses: [field('courseCode', 'Mã khóa học', 'text', { required: true }), field('name', 'Tên khóa học', 'text', { required: true }), field('description', 'Mô tả', 'textarea'), field('duration', 'Thời lượng', 'number', { min: 1 }), field('durationUnit', 'Đơn vị thời lượng', 'text'), field('eligibilityRules', 'Điều kiện đăng ký', 'text'), field('gradeMaxScore', 'Thang điểm khóa học (minh họa)', 'number', { min: 1, value: 100 }), field('gradePassScore', 'Ngưỡng hoàn thành (minh họa)', 'number', { min: 0, value: 70 }), field('attendanceThreshold', 'Tỷ lệ chuyên cần tối thiểu (%)', 'number', { min: 0, value: 80 }), field('status', 'Trạng thái', 'select', { required: true, choices: ['DRAFT', 'OPEN', 'CLOSED'].map((value) => ({ value, label: ({ DRAFT: 'Bản nháp', OPEN: 'Đang mở', CLOSED: 'Đã đóng' })[value] })) })],
     classes: [field('classCode', 'Mã lớp', 'text', { required: true }), field('courseId', 'Khóa học', 'select', { required: true, choices: (await models.Course.find({ status: { $in: ['OPEN', 'DRAFT'] } }).sort({ name: 1 }).lean()).map((item) => ({ value: item._id, label: `${item.courseCode} · ${item.name}` })) }), field('teacherUserId', 'Giảng viên', 'select', { choices: [{ value: '', label: 'Chưa phân công' }, ...(await models.User.find({ role: 'TEACHER', status: 'ACTIVE' }).sort({ fullName: 1 }).lean()).map((item) => ({ value: item._id, label: item.fullName }))] }), field('startDate', 'Ngày bắt đầu', 'date'), field('endDate', 'Ngày kết thúc', 'date'), field('capacity', 'Sức chứa', 'number', { min: 1, value: 20 })],
     enrollments: [field('studentId', 'Học viên', 'select', { required: true, choices: (await models.Student.find({ status: 'ACTIVE' }).sort({ fullName: 1 }).lean()).map((item) => ({ value: item._id, label: `${item.studentCode} · ${item.fullName}` })) }), field('courseId', 'Khóa đào tạo', 'select', { required: true, choices: (await models.Course.find({ status: { $in: ['OPEN', 'CLOSED'] } }).sort({ name: 1 }).lean()).map((item) => ({ value: item._id, label: `${item.courseCode} · ${item.name}` })) })],
@@ -210,7 +236,7 @@ export async function editResourceForm(req, res) {
   if (resource === 'users') {
     fields = [field('fullName', 'Họ và tên', 'text', { required: true, value: record.fullName }), field('email', 'Email', 'email', { value: record.email || '' })];
   } else if (resource === 'students') {
-    fields = [field('studentCode', 'Mã học viên', 'text', { required: true, value: record.studentCode }), field('fullName', 'Họ và tên', 'text', { required: true, value: record.fullName }), field('birthDate', 'Ngày sinh', 'date', { value: record.birthDate ? new Date(record.birthDate).toISOString().slice(0, 10) : '' }), field('gender', 'Giới tính', 'select', { choices: selectedChoices(['Nam', 'Nữ', 'Khác'].map((value) => ({ value, label: value })), record.gender) }), field('phone', 'Số điện thoại', 'tel', { value: record.phone || '' }), field('email', 'Email', 'email', { value: record.email || '' }), field('address', 'Địa chỉ', 'text', { value: record.address || '' })];
+    fields = [field('studentCode', 'Mã học viên', 'text', { required: true, value: record.studentCode }), field('fullName', 'Họ và tên', 'text', { required: true, value: record.fullName }), field('nationalId', 'Số định danh cá nhân', 'text', { value: record.nationalId || '' }), field('birthDate', 'Ngày sinh', 'date', { value: record.birthDate ? new Date(record.birthDate).toISOString().slice(0, 10) : '' }), field('gender', 'Giới tính', 'select', { choices: selectedChoices(['Nam', 'Nữ', 'Khác'].map((value) => ({ value, label: value })), record.gender) }), field('nationality', 'Quốc tịch', 'text', { value: record.nationality || 'Việt Nam' }), field('courseCategory', 'Hạng đào tạo', 'text', { value: record.courseCategory || '' }), field('phone', 'Số điện thoại', 'tel', { value: record.phone || '' }), field('email', 'Email', 'email', { value: record.email || '' }), field('address', 'Nơi thường trú', 'text', { value: record.address || '' })];
   } else if (resource === 'courses') {
     fields = [field('courseCode', 'Mã khóa học', 'text', { required: true, value: record.courseCode }), field('name', 'Tên khóa học', 'text', { required: true, value: record.name }), field('description', 'Mô tả', 'textarea', { value: record.description || '' }), field('duration', 'Thời lượng', 'number', { min: 1, value: record.duration }), field('durationUnit', 'Đơn vị thời lượng', 'text', { value: record.durationUnit || 'buổi' }), field('eligibilityRules', 'Điều kiện đăng ký', 'text', { value: record.eligibilityRules || '' }), field('gradeMaxScore', 'Thang điểm khóa học (minh họa)', 'number', { min: 1, value: record.gradingConfig?.maxScore || 100 }), field('gradePassScore', 'Ngưỡng hoàn thành (minh họa)', 'number', { min: 0, value: record.gradingConfig?.passScore ?? 70 }), field('attendanceThreshold', 'Tỷ lệ chuyên cần tối thiểu (%)', 'number', { min: 0, value: record.gradingConfig?.attendanceThreshold ?? 80 }), field('status', 'Trạng thái', 'select', { required: true, choices: selectedChoices(['DRAFT', 'OPEN', 'CLOSED', 'ARCHIVED'].map((value) => ({ value, label: value })), record.status) })];
   } else if (resource === 'classes') {
@@ -259,9 +285,65 @@ export async function createResourceAction(req, res) {
     payload.gradingConfig = { maxScore: numericOr(payload.gradeMaxScore, 100), passScore: numericOr(payload.gradePassScore, 70), attendanceThreshold: numericOr(payload.attendanceThreshold, 80), illustrative: true };
     delete payload.gradeMaxScore; delete payload.gradePassScore; delete payload.attendanceThreshold;
   }
+  if (resource === 'students') {
+    const created = await createStudentIntake(payload);
+    res.set('Cache-Control', 'no-store');
+    return res.render('intake-result', viewContext(req, { pageTitle: 'Tiếp nhận học viên thành công', successes: [created], errors: [], source: 'hồ sơ mới' }));
+  }
   if (resource === 'enrollments') await createCenterEnrollment(payload.studentId, payload.courseId);
   else await createResource(resource, payload);
   return res.redirect(`/web/${resource}?notice=created`);
+}
+
+export async function studentImportForm(req, res) {
+  const courses = await models.Course.find({ status: 'OPEN' }).select('courseCode name').sort({ name: 1 }).lean();
+  return res.render('student-import', viewContext(req, { pageTitle: 'Nhập danh sách học viên', courses }));
+}
+
+export function studentImportTemplate(_req, res) {
+  const content = '\uFEFFstudentCode,fullName,nationalId,birthDate,gender,nationality,address,phone,email,courseCategory\r\nHV20260001,Nguyen Van An,012345678901,2000-01-15,Nam,Viet Nam,"123 Duong ABC, Quan 1",0901234567,an@example.com,B\r\n';
+  res.type('text/csv').set('Content-Disposition', 'attachment; filename="mau-danh-sach-hoc-vien.csv"').send(content);
+}
+
+export async function importStudents(req, res) {
+  if (!req.file) throw new AppError(422, 'Chọn tệp CSV hoặc Excel để nhập');
+  const workbook = new ExcelJS.Workbook();
+  const extension = req.file.originalname.toLowerCase().split('.').pop();
+  if (extension === 'csv') await workbook.csv.read(Readable.from([req.file.buffer]));
+  else await workbook.xlsx.load(req.file.buffer);
+  const sheet = workbook.worksheets[0];
+  const headers = (sheet?.getRow(1).values || []).slice(1).map((value) => String(value || '').trim());
+  const rawRows = [];
+  if (sheet) for (let rowNumber = 2; rowNumber <= sheet.rowCount; rowNumber += 1) {
+    const values = sheet.getRow(rowNumber).values.slice(1);
+    if (values.some((value) => value !== null && value !== undefined && String(value).trim() !== '')) {
+      rawRows.push({ rowNumber, data: Object.fromEntries(headers.map((header, index) => [header, values[index] ?? ''])) });
+    }
+  }
+  if (!rawRows.length) throw new AppError(422, 'Tệp không có dòng dữ liệu');
+  const normalize = (value) => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const aliases = {
+    studentCode: ['studentCode', 'maHocVien', 'maHV'], fullName: ['fullName', 'hoVaTen', 'hoTen', 'tenHocVien'],
+    nationalId: ['nationalId', 'soDinhDanh', 'cccd', 'soCCCD', 'hoChieu'], birthDate: ['birthDate', 'ngaySinh'],
+    gender: ['gender', 'gioiTinh'], nationality: ['nationality', 'quocTich'], address: ['address', 'noiThuongTru', 'diaChi'],
+    phone: ['phone', 'soDienThoai', 'dienThoai'], email: ['email', 'thuDienTu'], courseCategory: ['courseCategory', 'hangDaoTao', 'hangGPLX'],
+  };
+  const fieldNames = Object.fromEntries(Object.entries(aliases).flatMap(([fieldName, names]) => names.map((name) => [normalize(name), fieldName])));
+  const rows = rawRows.map(({ rowNumber, data }) => ({ rowNumber, ...Object.fromEntries(Object.entries(data).map(([key, value]) => [fieldNames[normalize(key)] || key, value])) }));
+  const successes = [];
+  const errors = [];
+  for (let index = 0; index < rows.length; index += 1) {
+    const row = rows[index];
+    try {
+      const { rowNumber, ...studentData } = row;
+      const result = await createStudentIntake({ ...studentData, courseId: req.body.courseId || undefined });
+      successes.push({ ...result, rowNumber });
+    } catch (error) {
+      errors.push({ rowNumber: row.rowNumber, fullName: row.fullName || '—', message: error.message || 'Không thể nhập dòng này' });
+    }
+  }
+  res.set('Cache-Control', 'no-store');
+  return res.render('intake-result', viewContext(req, { pageTitle: 'Kết quả nhập học viên', successes, errors, source: req.file.originalname }));
 }
 
 export async function studentAccountForm(req, res) {
@@ -342,7 +424,7 @@ export async function studentPage(req, res) {
   if (req.user.role !== 'STUDENT') throw new AppError(403, 'Trang này dành cho học viên');
   const data = await studentOverview(req.user.id);
   const page = req.params.section;
-  const allowed = ['training', 'exams', 'certificates'];
+  const allowed = ['training', 'exams'];
   if (!allowed.includes(page)) throw new AppError(404, 'Không tìm thấy trang');
   return res.render('student-overview', viewContext(req, { pageTitle: ({ training: 'Kết quả học tập', exams: 'Kỳ sát hạch của tôi', certificates: 'Chứng chỉ của tôi' })[page], section: page, ...data }));
 }
@@ -352,5 +434,7 @@ export async function profilePage(req, res) {
 }
 export async function changePasswordPage(req, res) {
   await changePasswordService(req.user.id, req.body);
+  const token = jwt.sign({ id: req.user.id, role: req.user.role, name: req.user.name, mustChangePassword: false }, env.jwtSecret, { expiresIn: '8h' });
+  res.cookie('session', token, { httpOnly: true, sameSite: 'lax', secure: env.nodeEnv === 'production', maxAge: 8 * 60 * 60 * 1000 });
   return res.redirect('/web/profile?notice=password-updated');
 }

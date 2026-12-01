@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import multer from 'multer';
 import * as controller from '../controllers/web.controller.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { loginRateLimiter } from '../middlewares/rateLimiters.js';
@@ -7,6 +8,17 @@ import { validateLogin, validatePasswordChange } from '../validators/auth.valida
 import { requireWebRole } from '../controllers/web.controller.js';
 
 const router = Router();
+const studentFileUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1 }, fileFilter: (_req, file, callback) => {
+  const extension = file.originalname.toLowerCase().split('.').pop();
+  callback(extension === 'csv' || extension === 'xlsx' ? null : new Error('Chỉ nhận tệp CSV hoặc Excel XLSX'), extension === 'csv' || extension === 'xlsx');
+} });
+const parseStudentUpload = (req, res, next) => studentFileUpload.single('studentFile')(req, res, (error) => {
+  if (error) {
+    error.statusCode = error.code === 'LIMIT_FILE_SIZE' ? 413 : 422;
+    return next(error);
+  }
+  return next();
+});
 router.get('/', controller.loginPage);
 router.post('/web/login', loginRateLimiter, (req, res, next) => validate(validateLogin)(req, res, next), asyncHandler(controller.login));
 router.use('/web', controller.requireWebSession);
@@ -16,6 +28,9 @@ router.get('/web/reports', requireWebRole('ADMIN', 'TRAINING_STAFF'), asyncHandl
 router.get('/web/profile', asyncHandler(controller.profilePage));
 router.post('/web/profile/password', (req, res, next) => validate(validatePasswordChange)(req, res, next), asyncHandler(controller.changePasswordPage));
 router.get('/web/my/:section', asyncHandler(controller.studentPage));
+router.get('/web/students/import', requireWebRole('TRAINING_STAFF', 'ADMIN'), asyncHandler(controller.studentImportForm));
+router.get('/web/students/import/template', requireWebRole('TRAINING_STAFF', 'ADMIN'), controller.studentImportTemplate);
+router.post('/web/students/import', requireWebRole('TRAINING_STAFF', 'ADMIN'), parseStudentUpload, asyncHandler(controller.importStudents));
 router.get('/web/students/:id/account', requireWebRole('TRAINING_STAFF', 'ADMIN'), asyncHandler(controller.studentAccountForm));
 router.post('/web/students/:id/account', requireWebRole('TRAINING_STAFF', 'ADMIN'), asyncHandler(controller.createStudentAccountAction));
 router.get('/web/:resource/:id/edit', asyncHandler(controller.editResourceForm));

@@ -33,7 +33,7 @@ const resourcePermissions = {
 const resourcePaths = Object.fromEntries(Object.entries(resourcePermissions).flatMap(([resource, roles]) => [
   [`/${resource}`, {
     get: { ...route('get', `Danh sách ${resource}; hỗ trợ page, limit, search, status`, roles.read, { tag: 'Resources' }).get, parameters: [{ name: 'page', in: 'query', schema: { type: 'integer' } }, { name: 'limit', in: 'query', schema: { type: 'integer' } }, { name: 'search', in: 'query', schema: { type: 'string' } }, { name: 'status', in: 'query', schema: { type: 'string' } }] },
-    post: route('post', `Tạo ${resource}`, roles.write, { tag: 'Resources', body: resource === 'students' ? { type: 'object', required: ['studentCode', 'fullName'], properties: { studentCode: { type: 'string' }, fullName: { type: 'string' }, birthDate: { type: 'string', format: 'date' }, phone: { type: 'string' }, email: { type: 'string', format: 'email' }, address: { type: 'string' } } } : resource === 'enrollments' ? { type: 'object', required: ['studentId', 'courseId'], properties: { studentId: { type: 'string' }, courseId: { type: 'string' } } } : jsonBody }).post,
+    post: route('post', `Tạo ${resource}`, roles.write, { tag: 'Resources', body: resource === 'students' ? { type: 'object', required: ['fullName', 'nationalId', 'birthDate', 'address', 'courseId'], properties: { studentCode: { type: 'string', description: 'Để trống để hệ thống tạo mã' }, fullName: { type: 'string' }, nationalId: { type: 'string' }, birthDate: { type: 'string', format: 'date' }, nationality: { type: 'string' }, gender: { type: 'string' }, phone: { type: 'string' }, email: { type: 'string', format: 'email' }, address: { type: 'string' }, courseId: { type: 'string' }, courseCategory: { type: 'string' } } } : resource === 'enrollments' ? { type: 'object', required: ['studentId', 'courseId'], properties: { studentId: { type: 'string' }, courseId: { type: 'string' } } } : jsonBody }).post,
   }],
   [`/${resource}/{id}`, { patch: { ...secured(roles.write, `Cập nhật ${resource}`), tags: ['Resources'], parameters: [idParam], requestBody: { required: true, content: { 'application/json': { schema: jsonBody } } } } }],
 ]));
@@ -64,7 +64,7 @@ export const openapi = {
     '/users/{id}/status': { patch: { ...secured(['ADMIN'], 'Khóa hoặc mở khóa tài khoản'), tags: ['Resources'], parameters: [idParam], requestBody: { required: true, content: { 'application/json': { schema: jsonBody } } } } },
     '/students/{id}/account': {
       post: {
-        ...secured(['TRAINING_STAFF', 'ADMIN'], 'Tạo tài khoản STUDENT sau khi trung tâm đã xếp lớp'),
+        ...secured(['TRAINING_STAFF', 'ADMIN'], 'Tạo tài khoản STUDENT cho hồ sơ học viên đã tiếp nhận'),
         tags: ['Resources'],
         parameters: [idParam],
         requestBody: {

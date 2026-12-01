@@ -11,8 +11,8 @@ export async function login({ username, password }) {
   }
   user.lastLoginAt = new Date();
   await user.save();
-  const token = jwt.sign({ id: user.id, role: user.role, name: user.fullName }, env.jwtSecret, { expiresIn: '8h' });
-  return { token, user: { id: user.id, username: user.username, fullName: user.fullName, role: user.role } };
+  const token = jwt.sign({ id: user.id, role: user.role, name: user.fullName, mustChangePassword: user.mustChangePassword }, env.jwtSecret, { expiresIn: '8h' });
+  return { token, user: { id: user.id, username: user.username, fullName: user.fullName, role: user.role, mustChangePassword: user.mustChangePassword } };
 }
 
 export async function changePassword(userId, { currentPassword, newPassword }) {
@@ -20,5 +20,6 @@ export async function changePassword(userId, { currentPassword, newPassword }) {
   if (!user) throw new AppError(404, 'Không tìm thấy tài khoản');
   if (!await bcrypt.compare(currentPassword || '', user.passwordHash)) throw new AppError(400, 'Mật khẩu hiện tại không đúng');
   user.passwordHash = await bcrypt.hash(newPassword, 12);
+  user.mustChangePassword = false;
   await user.save();
 }

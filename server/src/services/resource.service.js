@@ -1,4 +1,6 @@
 import bcrypt from 'bcryptjs';
+import { randomBytes } from 'node:crypto';
+import mongoose from 'mongoose';
 import { models, ROLES } from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
 
@@ -64,10 +66,31 @@ export async function listResource(resource, user, query) {
   const Model = resourceModels[resource];
   if (!Model) throw new AppError(404, 'Không tìm thấy loại dữ liệu');
   const filter = await buildOwnershipFilter(resource, user);
+  const validObjectId = (value) => mongoose.isValidObjectId(String(value || ''));
+  const filterCourseId = validObjectId(query.courseId) ? new mongoose.Types.ObjectId(query.courseId) : null;
+  const filterClassId = validObjectId(query.classId) ? new mongoose.Types.ObjectId(query.classId) : null;
+  if (filterCourseId && ['classes', 'enrollments'].includes(resource)) filter.courseId = filterCourseId;
+  if (filterClassId && resource === 'enrollments') filter.$and = [...(filter.$and || []), { classId: filterClassId }];
+  if ((filterCourseId || filterClassId) && resource === 'students') {
+    const enrollmentFilter = {};
+    if (filterCourseId) enrollmentFilter.courseId = filterCourseId;
+    if (filterClassId) enrollmentFilter.classId = filterClassId;
+    const studentIds = await models.Enrollment.distinct('studentId', enrollmentFilter);
+    filter.$and = [...(filter.$and || []), { _id: { $in: studentIds } }];
+  }
+  const dateField = ({ students: 'applicationDate', enrollments: 'registeredAt', classes: 'startDate', exams: 'examDate' })[resource];
+  if (dateField && (query.fromDate || query.toDate)) {
+    const from = query.fromDate ? new Date(`${query.fromDate}T00:00:00.000Z`) : null;
+    const to = query.toDate ? new Date(`${query.toDate}T23:59:59.999Z`) : null;
+    if ((from && Number.isNaN(from.getTime())) || (to && Number.isNaN(to.getTime())) || (from && to && from > to)) {
+      throw new AppError(422, 'Khoảng ngày lọc không hợp lệ');
+    }
+    filter[dateField] = { ...(from ? { $gte: from } : {}), ...(to ? { $lte: to } : {}) };
+  }
   const page = Math.max(1, Number(query.page) || 1);
   const limit = Math.min(100, Math.max(1, Number(query.limit) || 20));
   if (query.search) {
-    const fields = resource === 'students' ? ['fullName', 'studentCode']
+    const fields = resource === 'students' ? ['fullName', 'studentCode', 'nationalId', 'phone']
       : resource === 'courses' ? ['name', 'courseCode']
         : resource === 'classes' ? ['classCode']
           : resource === 'exams' ? ['name', 'examCode']
@@ -130,6 +153,52 @@ export async function createResource(resource, input) {
   return result;
 }
 
+export async function createStudentIntake(input) {
+  const fullName = String(input.fullName || '').trim();
+  const nationalId = String(input.nationalId || '').trim();
+  const courseId = input.courseId;
+  const birthDate = input.birthDate ? new Date(input.birthDate) : null;
+  const address = String(input.address || '').trim();
+  if (!fullName || !nationalId || !birthDate || Number.isNaN(birthDate.getTime()) || !address || !courseId) {
+    throw new AppError(422, 'Cần nhập họ tên, số định danh, ngày sinh hợp lệ, nơi thường trú và khóa đào tạo');
+  }
+  const course = await models.Course.findOne({ _id: courseId, status: 'OPEN' });
+  if (!course) throw new AppError(422, 'Khóa đào tạo không tồn tại hoặc chưa mở tiếp nhận');
+  if (await models.Student.exists({ nationalId })) throw new AppError(409, `Số định danh ${nationalId} đã có hồ sơ`);
+
+  const requestedStudentCode = String(input.studentCode || '').trim();
+  const studentCode = requestedStudentCode || `HV${Date.now().toString().slice(-8)}${randomBytes(2).toString('hex').toUpperCase()}`;
+  const username = studentCode.toLowerCase().replace(/[^a-z0-9._-]/g, '') || `hv${randomBytes(6).toString('hex')}`;
+  const temporaryPassword = randomBytes(9).toString('base64url');
+  let student;
+  let user;
+  let enrollment;
+  try {
+    student = await models.Student.create({
+      studentCode, fullName, nationalId, birthDate,
+      gender: input.gender || undefined, nationality: input.nationality || 'Việt Nam',
+      phone: input.phone || undefined, email: input.email || undefined,
+      address, courseCategory: input.courseCategory || course.courseCode,
+      applicationDate: input.applicationDate || new Date(),
+    });
+    const accountEmail = input.email && !await models.User.exists({ email: String(input.email).toLowerCase() }) ? input.email : undefined;
+    user = await models.User.create({
+      username, passwordHash: await bcrypt.hash(temporaryPassword, 12),
+      fullName, email: accountEmail, role: 'STUDENT', status: 'ACTIVE', mustChangePassword: true,
+    });
+    student.userId = user._id;
+    await student.save();
+    enrollment = await models.Enrollment.create({ studentId: student._id, courseId, status: 'PENDING' });
+    return { studentCode, fullName, username, temporaryPassword, courseName: course.name, enrollmentId: enrollment._id };
+  } catch (error) {
+    if (enrollment) await models.Enrollment.deleteOne({ _id: enrollment._id });
+    if (student) await models.Student.deleteOne({ _id: student._id });
+    if (user) await models.User.deleteOne({ _id: user._id });
+    if (error.code === 11000) throw new AppError(409, 'Mã học viên, số định danh, email hoặc tên đăng nhập đã tồn tại');
+    throw error;
+  }
+}
+
 export async function updateResource(resource, id, input) {
   const Model = resourceModels[resource];
   const body = { ...input };
@@ -148,9 +217,6 @@ export async function createStudentAccount(studentId, { username, password }) {
   if (!student) throw new AppError(404, 'Không tìm thấy hồ sơ học viên');
   if (student.userId) throw new AppError(409, 'Hồ sơ này đã có tài khoản đăng nhập');
   if (!username || !password || String(password).length < 8) throw new AppError(422, 'Tên đăng nhập và mật khẩu tạm tối thiểu 8 ký tự là bắt buộc');
-  if (!await models.Enrollment.exists({ studentId: student._id, status: 'ENROLLED' })) {
-    throw new AppError(409, 'Chỉ tạo tài khoản sau khi học viên đã được xếp vào lớp');
-  }
 
   const user = await models.User.create({
     username: String(username).trim(),
@@ -159,6 +225,7 @@ export async function createStudentAccount(studentId, { username, password }) {
     email: student.email,
     role: 'STUDENT',
     status: 'ACTIVE',
+    mustChangePassword: true,
   });
   try {
     student.userId = user._id;

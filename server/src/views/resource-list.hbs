@@ -1,9 +1,14 @@
 <section class="page-heading"><div><p class="eyebrow">QUẢN LÝ DỮ LIỆU</p><h1>{{pageTitle}}</h1><p class="page-description">Tra cứu, theo dõi và cập nhật thông tin {{pageTitle}}.</p></div>
+  {{#if importHref}}<a class="button button-secondary" href="{{importHref}}">Nhập CSV / Excel</a>{{/if}}
   {{#if createHref}}<a class="button button-primary" href="{{createHref}}"><span>＋</span> {{createLabel}}</a>{{/if}}
 </section>
 {{#if (eq resource 'courses')}}{{#if isStudent}}<div class="info-banner"><span>ℹ</span><div><strong>Thông tin đào tạo</strong><small>Trung tâm sẽ liên hệ và thông báo lớp học được xếp cho bạn.</small></div></div>{{/if}}{{/if}}
 <section class="panel list-panel">
-  <div class="list-toolbar"><div><strong>{{meta.total}} bản ghi</strong><small>{{listDescription}}</small></div><form class="table-search" method="get"><span>⌕</span><input name="search" value="{{search}}" placeholder="Tìm theo mã hoặc tên..." aria-label="Tìm kiếm"><select name="status" aria-label="Lọc trạng thái"><option value="">Mọi trạng thái</option>{{#each statusChoices}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select><button type="submit">Lọc</button></form></div>
+  <div class="list-toolbar"><div><strong>{{meta.total}} bản ghi</strong><small>{{listDescription}}</small></div><form class="table-search" method="get"><span>⌕</span><input name="search" value="{{search}}" placeholder="{{searchPlaceholder}}" aria-label="Tìm kiếm"><select name="status" aria-label="Lọc trạng thái"><option value="">Mọi trạng thái</option>{{#each statusChoices}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+    {{#if courseFilterChoices.length}}<select name="courseId" aria-label="Lọc khóa đào tạo"><option value="">Mọi khóa đào tạo</option>{{#each courseFilterChoices}}<option value="{{_id}}" {{#if selected}}selected{{/if}}>{{courseCode}} · {{name}}</option>{{/each}}</select>{{/if}}
+    {{#if classFilterChoices.length}}<select name="classId" aria-label="Lọc lớp học"><option value="">Mọi lớp học</option>{{#each classFilterChoices}}<option value="{{_id}}" {{#if selected}}selected{{/if}}>{{classCode}}</option>{{/each}}</select>{{/if}}
+    {{#if supportsDateFilter}}<label class="filter-date">Từ ngày<input name="fromDate" type="date" value="{{fromDate}}"></label><label class="filter-date">Đến ngày<input name="toDate" type="date" value="{{toDate}}"></label>{{/if}}
+    <button type="submit">Lọc</button>{{#if filterQuery}}<a class="button button-small button-secondary" href="/web/{{resource}}">Xóa lọc</a>{{/if}}</form></div>
   {{#if tableRows.length}}
   <div class="table-scroll"><table><thead><tr>{{#each columns}}<th>{{label}}</th>{{/each}}<th class="actions-heading">THAO TÁC</th></tr></thead><tbody>
     {{#each tableRows}}
@@ -20,5 +25,5 @@
     {{/each}}
   </tbody></table></div>
   {{else}}<div class="empty-state"><span>⌕</span><strong>{{emptyTitle}}</strong><p>{{emptyDescription}}</p>{{#if createHref}}<a class="button button-primary" href="{{createHref}}">{{createLabel}}</a>{{/if}}</div>{{/if}}
-  <div class="pagination-bar"><span>Hiển thị {{shownCount}} trên {{meta.total}} bản ghi</span><span>{{#if previousPage}}<a class="page-control" href="?page={{previousPage}}&search={{search}}&status={{status}}">← Trước</a>{{/if}} Trang {{meta.page}} / {{meta.totalPages}} {{#if nextPage}}<a class="page-control" href="?page={{nextPage}}&search={{search}}&status={{status}}">Sau →</a>{{/if}}</span></div>
+  <div class="pagination-bar"><span>Hiển thị {{shownCount}} trên {{meta.total}} bản ghi</span><span>{{#if previousPage}}<a class="page-control" href="?page={{previousPage}}&amp;{{filterQuery}}">← Trước</a>{{/if}} Trang {{meta.page}} / {{meta.totalPages}} {{#if nextPage}}<a class="page-control" href="?page={{nextPage}}&amp;{{filterQuery}}">Sau →</a>{{/if}}</span></div>
 </section>

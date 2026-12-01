@@ -83,7 +83,7 @@ Ngưỡng đạt 70/100, sức chứa lớp 20 và điều kiện nghiệp vụ 
 
 ## Phạm vi và giới hạn hiện tại
 
-SSR hiện có đăng nhập và phân quyền theo năm vai trò; dashboard; báo cáo thống kê; danh sách, tìm kiếm, lọc trạng thái và phân trang; tạo/chỉnh sửa hồ sơ học viên, khóa học, lớp học và kỳ sát hạch; cán bộ đào tạo ghi nhận học viên vào khóa, duyệt và xếp lớp, rồi mới tạo tài khoản STUDENT; khóa tài khoản và ngừng hoạt động/lưu trữ dữ liệu; điểm danh, nhập điểm; lập danh sách thí sinh; nhập/xác nhận kết quả; cấp chứng chỉ; hồ sơ và đổi mật khẩu. Học viên không tự ghi danh hoặc hủy lớp. Dữ liệu nghiệp vụ đã phát sinh được lưu trữ mềm bằng trạng thái thay vì xóa cứng để giữ liên kết lịch sử.
+SSR hiện có đăng nhập và phân quyền theo năm vai trò; dashboard; báo cáo thống kê; danh sách, tìm kiếm, lọc trạng thái và phân trang; tiếp nhận học viên từng hồ sơ hoặc nhập danh sách CSV/XLSX. Khi tiếp nhận, hệ thống tạo hồ sơ, tài khoản STUDENT và ghi danh chờ duyệt; cán bộ đào tạo duyệt và xếp lớp sau khi rà soát. Tên đăng nhập mặc định là mã học viên; mật khẩu tạm được tạo ngẫu nhiên, hiển thị một lần và cần gửi riêng cho học viên. Hệ thống còn có quản lý khóa/lớp, điểm danh, nhập điểm, danh sách thí sinh, kết quả sát hạch, chứng chỉ, hồ sơ và đổi mật khẩu. Học viên không tự ghi danh hoặc hủy lớp. Dữ liệu nghiệp vụ đã phát sinh được lưu trữ mềm bằng trạng thái thay vì xóa cứng để giữ liên kết lịch sử.
 
 Các điểm cần hoàn thiện trước vận hành thật: transaction/điều kiện ghi đồng thời ở xếp lớp; audit log; quy trình thu hồi chứng chỉ; bảo vệ CSRF cho form; kiểm tra bảo mật và kiểm thử nghiệp vụ. Giá trị đạt/điểm chuyên cần vẫn là minh họa cần xác nhận. Đây là bản phát triển nền tảng, chưa phải hệ thống đã nghiệm thu.
 

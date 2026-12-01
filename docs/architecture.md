@@ -112,7 +112,7 @@ Ma trận chi tiết: [permissions.md](permissions.md).
 
 ## 5. Luồng nghiệp vụ cốt lõi
 
-1. Admin tạo tài khoản nhân sự và gán role; TRAINING_STAFF tạo hồ sơ học viên cùng tài khoản STUDENT; tài khoản demo chỉ dùng local/demo.
+1. Admin tạo tài khoản nhân sự và gán role; TRAINING_STAFF tiếp nhận hồ sơ học viên từng người hoặc nhập CSV/XLSX, hệ thống tự tạo hồ sơ, tài khoản STUDENT và ghi danh chờ duyệt; tài khoản demo chỉ dùng local/demo.
 2. Cán bộ đào tạo tạo course, class, sessions và gán teacher.
 3. TRAINING_STAFF tiếp nhận danh sách, ghi danh học viên vào course; backend chặn ghi danh active trùng.
 4. Cán bộ duyệt hoặc từ chối kèm lý do; khi xếp lớp, hệ thống kiểm tra course, trạng thái và capacity. Student chỉ xem lớp đã xếp.

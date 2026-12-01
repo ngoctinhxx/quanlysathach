@@ -11,7 +11,7 @@ Cột Actual/Status được để trống cho đến khi kiểm thử thực t�
 | TC-05 | Student token | Gọi POST `/api/v1/enrollments` hoặc POST `/web/enrollments` | Bị từ chối; chỉ ADMIN/TRAINING_STAFF được ghi danh |  |  |
 | TC-05a | TRAINING_STAFF/ADMIN token | Ghi danh lại học viên vào khóa có hồ sơ đang hoạt động | 409; không tạo bản ghi trùng |  |  |
 | TC-05b | Học viên chưa được xếp lớp | STAFF gọi POST `/students/{id}/account` | 409; tài khoản chưa được tạo |  |  |
-| TC-05c | Học viên đã ở trạng thái ENROLLED | STAFF tạo tài khoản STUDENT | 201; tài khoản liên kết đúng hồ sơ học viên |  |  |
+| TC-05c | Học viên mới có đủ thông tin định danh và chọn khóa OPEN | STAFF tiếp nhận hồ sơ đơn/lô | Tạo hồ sơ, tài khoản STUDENT và ghi danh PENDING; hiện thông tin đăng nhập tạm một lần |  |  |
 | TC-06 | Class đủ capacity | Hai yêu cầu xếp đồng thời vào chỗ cuối | Chỉ một thành công; capacity không vượt |  |  |
 | TC-07 | Teacher không được phân công | Ghi attendance/grade class khác | 403; dữ liệu không đổi |  |  |
 | TC-08 | Enrollment hợp lệ | Điểm âm hoặc vượt maxScore | 422; không lưu |  |  |

@@ -4,7 +4,7 @@ export function validateCreateResource(resource) {
   return ({ body }) => {
     const requiredByResource = {
       users: ['username', 'fullName', 'role', 'password'],
-      students: ['studentCode', 'fullName'],
+      students: ['fullName', 'nationalId', 'birthDate', 'address', 'courseId'],
       courses: ['courseCode', 'name'],
       classes: ['classCode', 'courseId'],
       exams: ['examCode', 'name'],

@@ -7,7 +7,9 @@ export async function list(req, res) {
 }
 
 export async function create(req, res) {
-  const data = await resourceService.createResource(req.params.resource, req.body);
+  const data = req.params.resource === 'students'
+    ? await resourceService.createStudentIntake(req.body)
+    : await resourceService.createResource(req.params.resource, req.body);
   return success(res, data, 'Đã tạo dữ liệu', 201);
 }
 

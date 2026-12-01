@@ -4,7 +4,7 @@ Ký hiệu: **CRUD** = tạo/đọc/sửa; **R** = đọc; **—** = không đư
 
 | Tài nguyên / hành động | ADMIN | TRAINING_STAFF | TEACHER | EXAMINER | STUDENT |
 |---|---|---|---|---|---|
-| User/tài khoản | CRUD + khóa/gán role | Tạo tài khoản STUDENT sau khi xếp lớp; không gán role khác | R chính mình | R chính mình | R chính mình |
+| User/tài khoản | CRUD + khóa/gán role | Tạo tài khoản STUDENT khi tiếp nhận; không gán role khác | R chính mình | R chính mình | R chính mình |
 | Học viên | R | CRUD / ngừng hoạt động | R học viên lớp phụ trách | R thí sinh liên quan | R chính mình |
 | Khóa học | R | CRUD / lưu trữ | R khóa lớp phụ trách | R khóa liên quan kỳ thi | R khóa mở và khóa đã đăng ký |
 | Lớp, buổi học | R | CRUD, gán giảng viên | R lớp được giao | R thông tin cần xét điều kiện | R lớp của mình |
@@ -22,7 +22,7 @@ Ký hiệu: **CRUD** = tạo/đọc/sửa; **R** = đọc; **—** = không đư
 
 - Quyền ADMIN không tự động cho phép sửa điểm hoặc cấp chứng chỉ; các hành động nghiệp vụ vẫn thuộc quyền chuyên môn EXAMINER/TEACHER trừ khi chính sách trung tâm cấu hình khác.
 - ADMIN và TRAINING_STAFF được hỗ trợ nhập điểm quá trình trong SSR; giảng viên chỉ thao tác với lớp được phân công.
-- TRAINING_STAFF lập hồ sơ học viên, ghi danh, duyệt và xếp lớp; sau đó mới cấp tài khoản STUDENT. Học viên không có quyền tự ghi danh hoặc tự hủy ghi danh.
+- TRAINING_STAFF lập hồ sơ học viên từng người hoặc nhập CSV/XLSX; hệ thống tạo tài khoản STUDENT và ghi danh chờ duyệt khi tiếp nhận. Cán bộ rà soát, duyệt và xếp lớp. Học viên không có quyền tự ghi danh hoặc tự hủy ghi danh.
 - TEACHER phải qua kiểm tra `class.teacherUserId === req.user.id`; enrollment phải thuộc lớp đó.
 - STUDENT truy vấn qua hồ sơ `students.userId === req.user.id`, không tin `studentId` gửi từ client.
 - EXAMINER chỉ thao tác exam, roster, result, certificate; không được tự sửa kết quả đã chốt nếu không có quy trình mở lại có audit.

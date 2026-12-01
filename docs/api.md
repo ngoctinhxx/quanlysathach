@@ -2,7 +2,7 @@
 
 Base URL local: `http://localhost:5000/api/v1`; backend kết nối MongoDB database `quanlysathach`.
 
-Học viên không tự ghi danh: `POST /enrollments` chỉ dành cho TRAINING_STAFF/ADMIN và nhận `studentId`, `courseId`; `GET /enrollments/my` chỉ cho học viên xem hồ sơ trung tâm đã ghi danh. Trung tâm tạo hồ sơ bằng `POST /students` (studentCode, fullName), duyệt và xếp lớp; sau khi xếp lớp, tạo tài khoản tại `POST /students/{id}/account` (username, password). Swagger UI chạy tại `/api-docs`.
+Học viên không tự ghi danh. Trung tâm tiếp nhận bằng `POST /students` với họ tên, số định danh, ngày sinh, nơi thường trú và `courseId`; `studentCode` có thể bỏ trống để hệ thống tự tạo. Thành công sẽ tạo hồ sơ, tài khoản STUDENT và ghi danh PENDING; phản hồi chứa tên đăng nhập cùng mật khẩu tạm chỉ trả một lần. Sau đó cán bộ duyệt và xếp lớp. `POST /enrollments` vẫn dùng để ghi danh hồ sơ học viên đã có vào khóa khác. `GET /enrollments/my` chỉ cho học viên xem hồ sơ của mình. Swagger UI chạy tại `/api-docs`.
 
 API dùng prefix `/api/v1`, JSON và response envelope thống nhất.
 

@@ -16,7 +16,7 @@ Báo cáo thực tập là tài liệu riêng, không thuộc bộ source cần 
 
 ## Quy trình trung tâm lái xe đã chốt
 
-Học viên không tự đăng ký khóa hoặc lớp. Cán bộ đào tạo tiếp nhận danh sách, tạo hồ sơ học viên, ghi nhận vào khóa, duyệt và xếp lớp; sau khi xếp lớp trung tâm mới cấp tài khoản STUDENT để xem thông tin cá nhân. Bộ chức năng hiện có phù hợp ở mức nền tảng quản lý đào tạo và sát hạch. Để phản ánh đầy đủ đặc thù trung tâm lái xe, cần bổ sung sau các hạng giấy phép/khóa tương ứng, hồ sơ pháp lý và sức khỏe, lịch thực hành, xe tập lái, số giờ/bài tập thực hành, tiến độ đủ điều kiện dự sát hạch, học phí và công nợ. Các mục này chưa được thể hiện đầy đủ trong mã nguồn hiện tại.
+Học viên không tự đăng ký khóa hoặc lớp. Cán bộ đào tạo tiếp nhận từng hồ sơ hoặc nhập danh sách CSV/XLSX; hệ thống tạo hồ sơ, tài khoản STUDENT và ghi danh chờ duyệt, sau đó cán bộ rà soát và xếp lớp. Các phần còn cần phát triển để vận hành sát thực tế gồm hồ sơ sức khỏe/tài liệu, lịch và nhật ký thực hành, quản lý xe tập lái, tiến độ theo giờ/quãng đường, báo cáo nghiệp vụ theo biểu mẫu hiện hành, học phí và công nợ. Các mục này chưa được thể hiện đầy đủ trong mã nguồn hiện tại.
 
 ## Các điểm thiết kế còn cần thận trọng
 

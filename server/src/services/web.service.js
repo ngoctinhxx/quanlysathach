@@ -10,6 +10,7 @@ export async function dashboardData() {
 
 export async function resourcePage(resource, user, query) {
   const result = await listResource(resource, user, query);
+  if (resource === 'students') await models.Student.populate(result.data, { path: 'userId', select: 'username status' });
   if (resource === 'classes') await models.Class.populate(result.data, [{ path: 'courseId', select: 'name courseCode' }, { path: 'teacherUserId', select: 'fullName' }]);
   if (resource === 'enrollments') await models.Enrollment.populate(result.data, [{ path: 'studentId', select: 'fullName studentCode userId' }, { path: 'courseId', select: 'name courseCode' }, { path: 'classId', select: 'classCode' }]);
   if (resource === 'certificates') await models.Certificate.populate(result.data, [{ path: 'studentId', select: 'fullName studentCode' }]);
@@ -79,7 +80,7 @@ export async function studentOverview(userId) {
 }
 
 export async function profile(userId) {
-  const user = await models.User.findById(userId).select('username email fullName role status lastLoginAt createdAt').lean();
+  const user = await models.User.findById(userId).select('username email fullName role status lastLoginAt createdAt mustChangePassword').lean();
   if (!user) throw new AppError(404, 'Không tìm thấy tài khoản');
   return user;
 }

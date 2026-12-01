@@ -12,13 +12,16 @@ const definitions = {
     fullName: { type: String, required: true },
     role: { type: String, enum: ROLES, required: true },
     status: { type: String, enum: ['ACTIVE', 'LOCKED'], default: 'ACTIVE' },
+    mustChangePassword: { type: Boolean, default: false },
     lastLoginAt: Date,
   }, { timestamps: true }),
   Student: new Schema({
     userId: objectId('User', { unique: true, sparse: true }),
     studentCode: { type: String, required: true, unique: true },
-    fullName: { type: String, required: true }, birthDate: Date, gender: String,
-    phone: String, email: String, address: String, status: { type: String, default: 'ACTIVE' },
+    fullName: { type: String, required: true }, nationalId: { type: String, trim: true, index: true },
+    birthDate: Date, gender: String, nationality: { type: String, default: 'Việt Nam' },
+    phone: String, email: String, address: String, courseCategory: String,
+    applicationDate: { type: Date, default: Date.now }, status: { type: String, default: 'ACTIVE' },
   }, { timestamps: true }),
   Course: new Schema({
     courseCode: { type: String, required: true, unique: true }, name: { type: String, required: true },
