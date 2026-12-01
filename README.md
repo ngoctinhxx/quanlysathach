@@ -37,6 +37,10 @@ Lệnh này kiểm tra Node.js/npm, cài dependencies server nếu thiếu, sau 
 
 Swagger UI có tại `http://localhost:5000/api-docs`; OpenAPI JSON tại `http://localhost:5000/api-docs/openapi.json`. Tài khoản, vai trò và kịch bản hoạt động: [docs/KICH_BAN_HOAT_DONG_HE_THONG.docx](docs/KICH_BAN_HOAT_DONG_HE_THONG.docx).
 
+## Deploy trên Vercel
+
+Đặt Root Directory là `server`, rồi thêm `MONGODB_URI`, `JWT_SECRET` và `NODE_ENV=production` trong Project Settings → Environment Variables. App kết nối MongoDB theo request cho môi trường Function; `server/vercel.json` đóng gói các template Handlebars, còn CSS được phục vụ từ `server/public/assets`. Tài khoản seed chỉ dành cho demo/local.
+
 Mở `http://localhost:5000` để dùng SSR. API health check ở `http://localhost:5000/api/v1/health`. Dừng máy chủ bằng Ctrl+C.
 
 ## Tài khoản demo local
