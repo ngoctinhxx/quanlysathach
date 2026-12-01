@@ -1,0 +1,23 @@
+<aside class="sidebar">
+  <a href="/web/dashboard" class="brand">
+    <span class="brand-mark">Q</span>
+    <span class="brand-copy"><strong>QUẢN LÝ</strong><small>ĐÀO TẠO & SÁT HẠCH</small></span>
+  </a>
+  <div class="workspace-switch">
+    <span class="workspace-avatar">TT</span>
+    <span><strong>Trung tâm đào tạo</strong><small>Không gian làm việc</small></span>
+    <span class="switch-chevron">⌄</span>
+  </div>
+  <p class="nav-caption">KHÔNG GIAN LÀM VIỆC</p>
+  <nav class="primary-nav" aria-label="Điều hướng chính">
+    {{#each navigation}}
+      <a href="{{href}}" class="nav-link {{#if (eq ../activePath href)}}is-active{{/if}}">
+        <span class="nav-icon">{{icon}}</span><span>{{label}}</span>
+      </a>
+    {{/each}}
+  </nav>
+  <div class="sidebar-bottom">
+    <div class="help-card"><span class="help-symbol">✦</span><strong>Cần hỗ trợ?</strong><p>Tra cứu hướng dẫn sử dụng hệ thống.</p><a href="mailto:hotro@trungtam.local">Liên hệ hỗ trợ <span>↗</span></a></div>
+    <a href="/web/profile" class="nav-link {{#if (eq activePath '/web/profile')}}is-active{{/if}}"><span class="nav-icon">◉</span><span>Hồ sơ cá nhân</span></a>
+  </div>
+</aside>

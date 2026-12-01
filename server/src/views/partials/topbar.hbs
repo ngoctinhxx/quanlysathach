@@ -1,0 +1,9 @@
+<header class="topbar">
+  <div class="breadcrumb"><span>Không gian làm việc</span><b>/</b><strong>{{pageTitle}}</strong></div>
+  <div class="topbar-actions">
+    {{#if canSearchStudents}}<form class="top-search" action="/web/students" method="get"><span>⌕</span><input name="search" placeholder="Tìm kiếm học viên..." aria-label="Tìm kiếm học viên"><kbd>⌘ K</kbd></form>{{/if}}
+    <span class="topbar-divider"></span>
+    <a class="user-menu" href="/web/profile"><span class="user-avatar">{{initials user.name}}</span><span class="user-copy"><strong>{{user.name}}</strong><small>{{roleName user.role}}</small></span><span class="switch-chevron">⌄</span></a>
+    <form action="/web/logout" method="post"><button class="logout-button" title="Đăng xuất" aria-label="Đăng xuất">↗</button></form>
+  </div>
+</header>

@@ -1,0 +1,7 @@
+{
+  "name": "quan-ly-dao-tao-sat-hach",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {"run:project": "powershell -ExecutionPolicy Bypass -File ./run.ps1", "dev": "npm --prefix server run dev", "start": "npm --prefix server start", "install:all": "npm --prefix server install", "seed": "npm --prefix server run seed"}
+}

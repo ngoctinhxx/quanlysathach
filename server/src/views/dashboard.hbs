@@ -1,0 +1,42 @@
+<section class="page-heading">
+  <div><p class="eyebrow">TỔNG QUAN VẬN HÀNH <span class="heading-live"><i></i> TRỰC TUYẾN</span></p><h1>Chào buổi làm việc, {{user.name}}</h1><p class="page-description">Theo dõi hoạt động đào tạo và sát hạch của trung tâm.</p></div>
+  <a class="button button-secondary" href="/web/dashboard">↻ <span>Làm mới dữ liệu</span></a>
+</section>
+<section class="metric-grid" aria-label="Chỉ số vận hành">
+  <article class="metric-card"><div class="metric-top"><span>Tổng học viên</span><span class="metric-icon icon-blue">♙</span></div><strong>{{number overview.students}}</strong><small>Hồ sơ học viên đã ghi nhận</small><div class="metric-foot"><span class="metric-note">Dữ liệu hiện tại</span></div></article>
+  <article class="metric-card"><div class="metric-top"><span>Khóa học</span><span class="metric-icon icon-green">▤</span></div><strong>{{number overview.courses}}</strong><small>Chương trình trong hệ thống</small><div class="metric-foot"><span class="metric-note">Quản lý tập trung</span></div></article>
+  <article class="metric-card"><div class="metric-top"><span>Lớp học</span><span class="metric-icon icon-orange">▦</span></div><strong>{{number overview.classes}}</strong><small>Lớp đào tạo đã mở</small><div class="metric-foot"><span class="metric-note">Theo dõi theo khóa</span></div></article>
+  <article class="metric-card"><div class="metric-top"><span>Tỷ lệ đạt sát hạch</span><span class="metric-icon icon-purple">✓</span></div><strong>{{overview.passRate}}<em>%</em></strong><small>Tính trên kết quả đã nhập</small><div class="metric-foot"><span class="metric-note">{{number overview.certificates}} chứng chỉ đã cấp</span></div></article>
+</section>
+<section class="dashboard-grid">
+  <article class="panel trend-panel">
+    <div class="panel-heading"><div><h2>Hoạt động đào tạo</h2><p>Học viên và lượt đăng ký theo tháng</p></div><span class="period-label">6 tháng gần nhất</span></div>
+    <div class="chart-legend"><span><i class="legend-dot legend-students"></i>Học viên mới</span><span><i class="legend-dot legend-enrollments"></i>Đăng ký mới</span></div>
+    <div class="trend-list">{{#each overview.trend}}<div class="trend-row"><span>{{name}}</span><div class="trend-bars"><label>{{students}}<progress class="progress-students" value="{{students}}" max="{{../overview.maxTrend}}" aria-label="{{students}} học viên mới"></progress></label><label>{{enrollments}}<progress class="progress-enrollments" value="{{enrollments}}" max="{{../overview.maxTrend}}" aria-label="{{enrollments}} lượt đăng ký"></progress></label></div></div>{{/each}}</div>
+    <p class="chart-caption">Số liệu tổng hợp trực tiếp từ dữ liệu MongoDB.</p>
+  </article>
+  <article class="panel quick-panel">
+    <div class="panel-heading"><div><h2>Tác vụ nhanh</h2><p>Đi đến nghiệp vụ thường dùng</p></div></div>
+    <div class="quick-links">
+      {{#if (includes writeResources 'students')}}<a href="/web/students/new"><span class="quick-symbol icon-blue">＋</span><span><strong>Thêm học viên</strong><small>Tạo hồ sơ học viên mới</small></span><b>→</b></a>{{/if}}
+      {{#if (includes writeResources 'courses')}}<a href="/web/courses/new"><span class="quick-symbol icon-green">▤</span><span><strong>Tạo khóa học</strong><small>Thiết lập chương trình mới</small></span><b>→</b></a>{{/if}}
+      {{#if (includes writeResources 'classes')}}<a href="/web/classes/new"><span class="quick-symbol icon-orange">▦</span><span><strong>Mở lớp học</strong><small>Phân công giảng viên</small></span><b>→</b></a>{{/if}}
+      <a href="/web/enrollments"><span class="quick-symbol icon-purple">☷</span><span><strong>Duyệt đăng ký</strong><small>Xử lý yêu cầu đang chờ</small></span><b>→</b></a>
+      {{#if (includes writeResources 'exams')}}<a href="/web/exams/new"><span class="quick-symbol icon-teal">✓</span><span><strong>Tạo kỳ sát hạch</strong><small>Lên lịch và thiết lập thang điểm</small></span><b>→</b></a>{{/if}}
+    </div>
+  </article>
+</section>
+<section class="dashboard-grid lower-dashboard">
+  <article class="panel table-panel">
+    <div class="panel-heading"><div><h2>Đăng ký gần đây</h2><p>Các yêu cầu đăng ký khóa học mới nhất</p></div><a class="text-link" href="/web/enrollments">Xem danh sách →</a></div>
+    {{#if overview.recentEnrollments.length}}
+    <div class="table-scroll"><table><thead><tr><th>HỌC VIÊN</th><th>KHÓA HỌC</th><th>NGÀY ĐĂNG KÝ</th><th>TRẠNG THÁI</th></tr></thead><tbody>
+      {{#each overview.recentEnrollments}}<tr><td><strong>{{studentId.fullName}}</strong><small class="cell-sub">{{studentId.studentCode}}</small></td><td>{{courseId.name}}</td><td>{{date registeredAt}}</td><td><span class="status-pill status-{{statusClass status}}"><i></i>{{statusName status}}</span></td></tr>{{/each}}
+    </tbody></table></div>
+    {{else}}<div class="empty-state"><span>☷</span><strong>Chưa có đăng ký</strong><p>Yêu cầu đăng ký mới sẽ hiển thị tại đây.</p></div>{{/if}}
+  </article>
+  <article class="panel upcoming-panel">
+    <div class="panel-heading"><div><h2>Lịch sát hạch</h2><p>Các kỳ sắp diễn ra</p></div><a class="text-link" href="/web/exams">Tất cả →</a></div>
+    {{#if overview.upcomingExams.length}}<div class="upcoming-list">{{#each overview.upcomingExams}}<a class="upcoming-item" href="/web/exams/{{_id}}"><span class="exam-calendar"><b>{{date examDate}}</b><small>KỲ THI</small></span><span class="upcoming-copy"><strong>{{name}}</strong><small>{{examCode}} · Ngưỡng {{passScore}}/{{maxScore}}</small><small class="upcoming-time">◷ {{datetime examDate}}</small></span><b class="row-arrow">→</b></a>{{/each}}</div>{{else}}<div class="empty-state"><span>◇</span><strong>Chưa có lịch sát hạch</strong><p>Kỳ thi sắp tới sẽ hiển thị ở đây.</p></div>{{/if}}
+  </article>
+</section>

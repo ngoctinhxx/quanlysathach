@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102a43">
+  <title>{{pageTitle}} · Trung tâm đào tạo</title>
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+  <div class="app-shell">
+    {{> sidebar}}
+    <div class="app-main">
+      {{> topbar}}
+      <main class="page-content">
+        {{> flash}}
+        {{{body}}}
+      </main>
+      <footer class="app-footer"><span>© 2026 · Hệ thống quản lý đào tạo và sát hạch</span><span><i class="online-dot"></i> Hệ thống hoạt động</span></footer>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,24 @@
+<section class="page-heading"><div><p class="eyebrow">QUẢN LÝ DỮ LIỆU</p><h1>{{pageTitle}}</h1><p class="page-description">Tra cứu, theo dõi và cập nhật thông tin {{pageTitle}}.</p></div>
+  {{#if createHref}}<a class="button button-primary" href="{{createHref}}"><span>＋</span> {{createLabel}}</a>{{/if}}
+</section>
+{{#if (eq resource 'courses')}}{{#if isStudent}}<div class="info-banner"><span>ℹ</span><div><strong>Thông tin đào tạo</strong><small>Trung tâm sẽ liên hệ và thông báo lớp học được xếp cho bạn.</small></div></div>{{/if}}{{/if}}
+<section class="panel list-panel">
+  <div class="list-toolbar"><div><strong>{{meta.total}} bản ghi</strong><small>{{listDescription}}</small></div><form class="table-search" method="get"><span>⌕</span><input name="search" value="{{search}}" placeholder="Tìm theo mã hoặc tên..." aria-label="Tìm kiếm"><select name="status" aria-label="Lọc trạng thái"><option value="">Mọi trạng thái</option>{{#each statusChoices}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select><button type="submit">Lọc</button></form></div>
+  {{#if tableRows.length}}
+  <div class="table-scroll"><table><thead><tr>{{#each columns}}<th>{{label}}</th>{{/each}}<th class="actions-heading">THAO TÁC</th></tr></thead><tbody>
+    {{#each tableRows}}
+      <tr>{{#each cells}}<td>{{#if (eq kind 'status')}}<span class="status-pill status-{{className}}"><i></i>{{value}}</span>{{else if (eq kind 'person')}}<span class="person-cell"><i>{{initials value}}</i><strong>{{value}}</strong></span>{{else}}{{value}}{{/if}}</td>{{/each}}<td class="row-actions">
+        {{#if canEdit}}<a class="button button-small button-secondary" href="{{editHref}}">Chỉnh sửa</a>{{/if}}
+        {{#if detailHref}}<a class="button button-small button-secondary" href="{{detailHref}}">Chi tiết</a>{{/if}}
+        {{#if canReview}}<form method="post" action="/web/enrollments/{{id}}/approve"><button class="button button-small button-primary" type="submit">Duyệt</button></form><details class="reject-action"><summary>Từ chối</summary><form method="post" action="/web/enrollments/{{id}}/reject"><input name="reason" placeholder="Lý do từ chối" required><button class="button button-small button-danger" type="submit">Xác nhận</button></form></details>{{/if}}
+        {{#if canAssign}}<form class="inline-action" method="post" action="/web/enrollments/{{id}}/assign"><select name="classId" required aria-label="Chọn lớp"><option value="">Chọn lớp</option>{{#each assignableClasses}}<option value="{{_id}}">{{classCode}}</option>{{/each}}</select><button class="button button-small button-secondary" type="submit">Xếp lớp</button></form>{{/if}}
+        {{#if canCreateAccount}}<a class="button button-small button-primary" href="/web/students/{{studentId}}/account">Tạo tài khoản</a>{{/if}}
+        {{#if canToggle}}<form method="post" action="{{statusUrl}}"><input type="hidden" name="status" value="{{nextStatus}}"><button class="button button-small {{#if (eq nextStatus 'LOCKED')}}button-danger{{else}}button-secondary{{/if}}" type="submit">{{statusActionLabel}}</button></form>{{/if}}
+        {{#if canArchive}}<form method="post" action="{{archiveUrl}}"><input type="hidden" name="status" value="{{archiveNext}}"><button class="button button-small button-secondary" type="submit">{{archiveLabel}}</button></form>{{/if}}
+        {{#if canChangeRole}}<form class="inline-action" method="post" action="/web/users/{{id}}/role"><select name="role" aria-label="Đổi vai trò">{{#each ../roles}}<option value="{{this}}" {{#if (eq this ../role)}}selected{{/if}}>{{roleName this}}</option>{{/each}}</select><button class="button button-small button-secondary" type="submit">Lưu quyền</button></form>{{/if}}
+      </td></tr>
+    {{/each}}
+  </tbody></table></div>
+  {{else}}<div class="empty-state"><span>⌕</span><strong>{{emptyTitle}}</strong><p>{{emptyDescription}}</p>{{#if createHref}}<a class="button button-primary" href="{{createHref}}">{{createLabel}}</a>{{/if}}</div>{{/if}}
+  <div class="pagination-bar"><span>Hiển thị {{shownCount}} trên {{meta.total}} bản ghi</span><span>{{#if previousPage}}<a class="page-control" href="?page={{previousPage}}&search={{search}}&status={{status}}">← Trước</a>{{/if}} Trang {{meta.page}} / {{meta.totalPages}} {{#if nextPage}}<a class="page-control" href="?page={{nextPage}}&search={{search}}&status={{status}}">Sau →</a>{{/if}}</span></div>
+</section>

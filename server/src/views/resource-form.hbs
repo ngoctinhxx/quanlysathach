@@ -1,0 +1,12 @@
+<section class="page-heading"><div><p class="eyebrow">{{pageTitle}}</p><h1>{{pageTitle}}</h1><p class="page-description">Nhập thông tin bên dưới để cập nhật dữ liệu hệ thống.</p></div><a class="button button-secondary" href="/web/{{resource}}">← Quay lại danh sách</a></section>
+<section class="panel form-panel"><form method="post" action="{{actionUrl}}" class="form-grid">
+  {{#each fields}}
+    <label class="field {{#if wide}}field-wide{{/if}}" for="field-{{name}}"><span>{{label}}{{#if required}} <b class="required-mark">*</b>{{/if}}</span>
+      {{#if (eq type 'textarea')}}<textarea id="field-{{name}}" name="{{name}}" {{#if required}}required{{/if}} placeholder="Nhập {{label}}">{{value}}</textarea>
+      {{else if (eq type 'select')}}<select id="field-{{name}}" name="{{name}}" {{#if required}}required{{/if}}>{{#unless required}}<option value="">Chưa chọn</option>{{/unless}}{{#each choices}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+      {{else}}<input id="field-{{name}}" name="{{name}}" type="{{type}}" {{#if required}}required{{/if}} {{#if min}}min="{{min}}"{{/if}} {{#if minLength}}minlength="{{minLength}}"{{/if}} {{#if value}}value="{{value}}"{{/if}} placeholder="Nhập {{label}}">{{/if}}
+    </label>
+  {{/each}}
+  {{#if (eq resource 'exams')}}<p class="form-note field-wide"><strong>Lưu ý:</strong> Điểm tối đa và ngưỡng đạt hiện là giá trị minh họa, cần trung tâm xác nhận.</p>{{/if}}
+  <div class="form-actions field-wide"><a class="button button-secondary" href="/web/{{resource}}">Hủy</a><button class="button button-primary" type="submit">{{submitLabel}} <span>→</span></button></div>
+</form></section>

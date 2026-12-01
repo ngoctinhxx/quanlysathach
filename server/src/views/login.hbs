@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="vi">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#102a43"><title>Đăng nhập · Trung tâm đào tạo</title><link rel="stylesheet" href="/assets/css/app.css"></head>
+<body class="login-page">
+  <main class="login-layout">
+    <section class="login-card">
+      <a href="/" class="brand login-brand"><span class="brand-mark">Q</span><span class="brand-copy"><strong>QUẢN LÝ</strong><small>ĐÀO TẠO & SÁT HẠCH</small></span></a>
+      <p class="eyebrow">CỔNG ĐIỀU HÀNH TRUNG TÂM</p>
+      <h1>Chào mừng trở lại</h1>
+      <p class="login-subtitle">Đăng nhập để quản lý hoạt động đào tạo và sát hạch.</p>
+      {{#if expired}}<div class="flash flash-warning">Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.</div>{{/if}}
+      {{#if error}}<div class="flash flash-error" role="alert">{{error}}</div>{{/if}}
+      <form method="post" action="/web/login" class="form-stack">
+        <label for="username">Tên đăng nhập<input id="username" name="username" autocomplete="username" placeholder="Nhập tên đăng nhập" required autofocus></label>
+        <label for="password">Mật khẩu<input id="password" name="password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" required></label>
+        <button class="button button-primary button-wide" type="submit">Đăng nhập <span>→</span></button>
+      </form>
+      <p class="login-security"><span>◈</span> Kết nối bảo mật · Phiên làm việc được mã hóa</p>
+    </section>
+    <aside class="login-aside">
+      <div class="aside-orbit orbit-one"></div><div class="aside-orbit orbit-two"></div>
+      <div class="aside-content"><span class="eyebrow">NỀN TẢNG VẬN HÀNH ĐÀO TẠO</span><h2>Mỗi hành trình học tập, một bước tiến rõ ràng.</h2><p>Quản lý tập trung từ đăng ký khóa học đến sát hạch và cấp chứng chỉ.</p>
+        <div class="aside-stats"><div><strong>05</strong><span>vai trò chuyên biệt</span></div><div><strong>01</strong><span>quy trình xuyên suốt</span></div><div><strong>100%</strong><span>dữ liệu tập trung</span></div></div>
+      </div>
+      <div class="aside-foot">HỆ THỐNG QUẢN LÝ NỘI BỘ <span>●</span> PHIÊN BẢN 1.0</div>
+    </aside>
+  </main>
+</body>
+</html>
